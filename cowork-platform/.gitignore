@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+coverage
+.env
+.env.docker
+.env.example
+*.log
+.DS_Store

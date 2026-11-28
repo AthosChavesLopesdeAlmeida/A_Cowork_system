@@ -1,0 +1,50 @@
+{
+  "name": "cowork-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev:infra": "docker compose -f docker-compose.dev.yml up -d",
+    "dev:infra:down": "docker compose -f docker-compose.dev.yml down",
+    "dev:api": "npm run dev -w @cowork/api",
+    "dev:web": "npm run dev -w @cowork/web",
+
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+
+    "test": "npm run test --workspaces --if-present",
+    "test:integration": "npm run test:integration -w @cowork/api",
+    "test:e2e": "npm run test:e2e -w @cowork/web",
+    "test:cov": "npm run test:cov -w @cowork/api",
+
+    "db:generate": "npm run db:generate -w @cowork/db",
+    "db:migrate": "npm run db:migrate -w @cowork/db",
+    "db:studio": "npm run db:studio -w @cowork/db",
+
+    "ci": "npm run lint && npm run format:check && npm run typecheck && npm run build && npm run test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}
