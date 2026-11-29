@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env.js';
+import { DatabaseModule } from './database/database.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 @Module({
   imports: [
@@ -11,6 +14,9 @@ import { validateEnv } from './config/env.js';
       envFilePath: ['.env', '../../.env'],
       validate: validateEnv,
     }),
+    DatabaseModule,
+    // UsersModule,
+    AuthModule
   ],
 })
 export class AppModule {}
