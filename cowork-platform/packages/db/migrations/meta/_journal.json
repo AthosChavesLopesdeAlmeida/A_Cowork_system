@@ -15,6 +15,13 @@
       "when": 1795977239383,
       "tag": "0001_low_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796071674573,
+      "tag": "0002_loud_epoch",
+      "breakpoints": true
     }
   ]
 }
