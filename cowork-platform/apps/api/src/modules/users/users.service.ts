@@ -17,7 +17,7 @@ export class UsersService {
     }
 
     findById(id: string) {
-        return this.UsersRepository.findByEmail(id)
+        return this.UsersRepository.findById(id)
     }
 
     // Não devolve o passwordHash

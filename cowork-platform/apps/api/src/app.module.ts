@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './modules/auth/auth.module.js';
 
 @Module({
@@ -15,7 +16,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
       validate: validateEnv,
     }),
     DatabaseModule,
-    // UsersModule,
+    UsersModule,
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]), // Padrão (10 tentativas por min, por ip) aplicado aos não especificados
     AuthModule
   ],
 })

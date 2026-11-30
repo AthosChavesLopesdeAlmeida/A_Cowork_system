@@ -1,20 +1,16 @@
-// import { Controller, Get, NotFoundException } from '@nestjs/common';
-// import type { users } from '@cowork/db';
-// import { UsersService } from './users.service.js';
-// import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator.js';
+import { Controller, Get, NotFoundException } from '@nestjs/common';
+import { UsersService } from './users.service.js';
+import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator.js';
 
+@Controller('me')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
 
-// type User = typeof users.$inferSelect;
-
-// @Controller('me')
-// export class UsersController {
-//     constructor(private readonly UsersSerivce: UsersService) {}
-    
-//     @Get()
-//     async me (@CurrentUser current: AuthUser) {
-//         const user = this.UsersSerivce.findById(current.id)
-//         if (!user) throw new NotFoundException()
-//         return this.UsersSerivce.toPublic(user)
-//     }
-
-// }
+  @Get()
+  async me(@CurrentUser() current: AuthUser) {
+    console.log('current:', current);
+    const user = await this.usersService.findById(current.id);
+    if (!user) throw new NotFoundException();
+    return this.usersService.toPublic(user);
+  }
+}

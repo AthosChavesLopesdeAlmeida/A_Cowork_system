@@ -1,4 +1,5 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, UseGuards, Post, Res } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Response } from 'express';
 import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '@cowork/shared';
@@ -9,6 +10,7 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { AuthService } from './auth.service.js';
 import { SESSION_COOKIE } from './auth.constants.js';
 
+@UseGuards(ThrottlerGuard)
 @Controller('auth')
 export class AuthController {
     constructor(
@@ -24,6 +26,7 @@ export class AuthController {
 
     @Public()
     @Post('login')
+    @Throttle({ default: { limit: 5, ttl: 60_000 } })
     @HttpCode(HttpStatus.OK)
     async login (
         @Body(new ZodValidationPipe(loginSchema)) body: LoginInput,
