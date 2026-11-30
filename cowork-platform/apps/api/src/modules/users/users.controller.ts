@@ -8,7 +8,6 @@ export class UsersController {
 
   @Get()
   async me(@CurrentUser() current: AuthUser) {
-    console.log('current:', current);
     const user = await this.usersService.findById(current.id);
     if (!user) throw new NotFoundException();
     return this.usersService.toPublic(user);
