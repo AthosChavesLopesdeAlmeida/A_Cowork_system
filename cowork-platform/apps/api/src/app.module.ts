@@ -5,6 +5,8 @@ import { DatabaseModule } from './database/database.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { BoardsModule } from './modules/boards/boards.module.js';
+import { MembersModule } from './modules/members/members.module.js';
 
 @Module({
   imports: [
@@ -18,7 +20,9 @@ import { AuthModule } from './modules/auth/auth.module.js';
     DatabaseModule,
     UsersModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]), // Padrão (10 tentativas por min, por ip) aplicado aos não especificados
-    AuthModule
+    AuthModule,
+    BoardsModule,
+    MembersModule
   ],
 })
 export class AppModule {}

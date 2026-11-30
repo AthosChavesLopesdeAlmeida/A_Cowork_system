@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, and, type Database, users } from '@cowork/db';
+import { eq, type Database, users } from '@cowork/db';
 import { DB } from '../../database/database.constants.js';
 
 @Injectable()
