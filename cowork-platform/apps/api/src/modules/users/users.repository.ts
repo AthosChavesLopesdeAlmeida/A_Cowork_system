@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, type Database, users } from '@cowork/db';
+import { eq, type Database, users, boards } from '@cowork/db';
 import { DB } from '../../database/database.constants.js';
 
 @Injectable()
@@ -19,5 +19,20 @@ export class UsersRepository {
     async findById (id: string) {
         const [user] = await this.db.select().from(users).where(eq(users.id, id)).limit(1)
         return user ?? null
+    }
+
+    async remove(userId: string) {
+        const deleted = await this.db
+            .delete(users)
+            .where(eq(users.id, userId))
+            .returning({ id: users.id });
+        return deleted.length > 0;
+    }
+
+    async findOwnedBoards(userId: string) {
+        return this.db
+            .select({ id: boards.id, name: boards.name })
+            .from(boards)
+            .where(eq(boards.ownerId, userId));
     }
 }
