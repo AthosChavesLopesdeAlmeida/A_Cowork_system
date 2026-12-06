@@ -22,6 +22,20 @@
       "when": 1796071674573,
       "tag": "0002_loud_epoch",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796579002478,
+      "tag": "0003_cool_the_enforcers",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796579072419,
+      "tag": "0004_chunky_arachne",
+      "breakpoints": true
     }
   ]
 }

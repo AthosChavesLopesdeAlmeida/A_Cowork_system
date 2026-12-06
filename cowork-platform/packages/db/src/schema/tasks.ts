@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, timestamp, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, timestamp, pgEnum, index } from 'drizzle-orm/pg-core';
 import { boards } from './boards';
 import { columns } from './columns';
 import { users } from './users';
@@ -23,4 +23,9 @@ export const tasks = pgTable('tasks', {
         .notNull()
         .defaultNow()
         .$onUpdate(() => new Date)
-})
+},
+    (t) => [
+        index('tasks_board_id_idx').on(t.boardId),
+        index('tasks_column_id_position_idx').on(t.columnId, t.position),
+    ],
+)
