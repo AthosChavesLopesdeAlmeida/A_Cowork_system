@@ -8,6 +8,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { MembersRepository } from '../../modules/members/members.repository.js';
+import { BoardLookupRepository } from './board-lookup.repository.js';
 import {
   BOARD_ROLES_KEY,
   type BoardRoleName,
@@ -21,16 +22,20 @@ export class BoardRoleGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly members: MembersRepository,
+    private readonly lookup: BoardLookupRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
       .switchToHttp()
-      .getRequest<Request & { user: AuthUser; boardRole?: BoardRoleName }>();
+      .getRequest<
+        Request & { user: AuthUser; boardId?: string; boardRole?: BoardRoleName }
+      >();
 
-    const boardId = request.params.boardId;
-    // Um id malformado nem chega ao banco (o Postgres daria erro 500)
-    if (typeof boardId !== 'string' || !UUID.test(boardId)) throw new NotFoundException();
+    // Resolve o board pelo :boardId, :taskId ou :columnId da rota.
+    // Id malformado ou recurso inexistente viram 404, o mesmo de quem não participa.
+    const boardId = await this.resolveBoardId(request.params);
+    if (!boardId) throw new NotFoundException();
 
     // Não participante recebe 404, para não revelar que o board existe
     const role = await this.members.findRole(boardId, request.user.id);
@@ -43,7 +48,21 @@ export class BoardRoleGuard implements CanActivate {
     // Participante sem o papel exigido recebe 403
     if (allowed && !allowed.includes(role)) throw new ForbiddenException();
 
+    request.boardId = boardId;
     request.boardRole = role;
     return true;
+  }
+
+  private async resolveBoardId(params: Request['params']): Promise<string | null> {
+    const { boardId, taskId, columnId } = params;
+
+    if (typeof boardId === 'string') return UUID.test(boardId) ? boardId : null;
+    if (typeof taskId === 'string') {
+      return UUID.test(taskId) ? this.lookup.findBoardIdByTask(taskId) : null;
+    }
+    if (typeof columnId === 'string') {
+      return UUID.test(columnId) ? this.lookup.findBoardIdByColumn(columnId) : null;
+    }
+    return null;
   }
 }
