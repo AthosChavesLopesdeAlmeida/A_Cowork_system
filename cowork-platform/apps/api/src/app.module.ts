@@ -7,6 +7,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BoardsModule } from './modules/boards/boards.module.js';
 import { MembersModule } from './modules/members/members.module.js';
+import { ColumnsModule } from './modules/columns/columns.module.js';
 
 @Module({
   imports: [
@@ -22,7 +23,8 @@ import { MembersModule } from './modules/members/members.module.js';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]), // Padrão (10 tentativas por min, por ip) aplicado aos não especificados
     AuthModule,
     BoardsModule,
-    MembersModule
+    MembersModule,
+    ColumnsModule
   ],
 })
 export class AppModule {}

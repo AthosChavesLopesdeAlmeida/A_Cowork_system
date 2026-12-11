@@ -48,4 +48,10 @@ export class ColumnsService {
         if (!column) throw new NotFoundException('Column not found');
         return column;
     }
+
+    async list (boardId: string) {
+        const columns = await this.columns.list(boardId)
+        if (!columns) throw new NotFoundException('Columns not found')
+        return columns
+    }
 }
