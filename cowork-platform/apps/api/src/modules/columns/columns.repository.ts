@@ -22,33 +22,47 @@ export class ColumnsRepository {
             .where(eq(columns.boardId, boardId))
             .orderBy(sql`${columns.position} COLLATE "C" DESC`)
             .limit(1);
+            
         return row?.position ?? null;
     }
 
     // Usada para ler a posição de um vizinho, já garantindo que ele é do mesmo board
-    async findInBoard(boardId: string, columnId: string) {
+    async findInBoard(
+        boardId: string, 
+        columnId: string
+    ) {
         const [column] = await this.db
             .select()
             .from(columns)
             .where(and(eq(columns.id, columnId), eq(columns.boardId, boardId)))
             .limit(1);
+
         return column ?? null;
     }
 
-    async create(boardId: string, name: string, position: string) {
+    async create(
+        boardId: string, 
+        name: string, 
+        position: string
+    ) {
         const [column] = await this.db
             .insert(columns)
             .values({ boardId, name, position })
             .returning();
+
         return column;
     }    
 
-    async update(columnId: string, data: { name?: string; position?: string }) {
+    async update(
+        columnId: string, 
+        data: { name?: string; position?: string }
+    ) {
         const [column] = await this.db
             .update(columns)
             .set(data)
             .where(eq(columns.id, columnId))
             .returning();
+
         return column ?? null;
     }
 

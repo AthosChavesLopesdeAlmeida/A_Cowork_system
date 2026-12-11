@@ -8,7 +8,7 @@ import { BoardLookupRepository } from '../../common/guards/board-lookup.reposito
 @Module({
   controllers: [MembersController],
   providers: [MembersRepository, MembersService, BoardLookupRepository],
-  exports: [MembersRepository, BoardLookupRepository],
+  exports: [MembersRepository, BoardLookupRepository, MembersService],
   imports: [UsersModule]
 })
 export class MembersModule {}

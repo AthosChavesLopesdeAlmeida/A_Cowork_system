@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { BoardsModule } from './modules/boards/boards.module.js';
 import { MembersModule } from './modules/members/members.module.js';
 import { ColumnsModule } from './modules/columns/columns.module.js';
+import { TasksModule } from './modules/tasks/tasks.module.js';
 
 @Module({
   imports: [
@@ -24,7 +25,8 @@ import { ColumnsModule } from './modules/columns/columns.module.js';
     AuthModule,
     BoardsModule,
     MembersModule,
-    ColumnsModule
+    ColumnsModule,
+    TasksModule
   ],
 })
 export class AppModule {}
