@@ -1,7 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { CreateColumnSchema, UpdateColumnSchema, type CreateColumnInput, type UpdateColumnInput } from '@cowork/shared';
 import { BoardRoles } from '../../common/decorators/board-roles.decorator.js';
-import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator.js';
 import { CurrentBoardId } from '../../common/decorators/board-roles.decorator.js';
 import { BoardRoleGuard } from '../../common/guards/board-role.guard.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
