@@ -54,7 +54,7 @@ export class BoardRoleGuard implements CanActivate {
   }
 
   private async resolveBoardId(params: Request['params']): Promise<string | null> {
-    const { boardId, taskId, columnId } = params;
+    const { boardId, taskId, columnId, commentId } = params;
 
     if (typeof boardId === 'string') return UUID.test(boardId) ? boardId : null;
     if (typeof taskId === 'string') {
@@ -62,6 +62,9 @@ export class BoardRoleGuard implements CanActivate {
     }
     if (typeof columnId === 'string') {
       return UUID.test(columnId) ? this.lookup.findBoardIdByColumn(columnId) : null;
+    }
+    if (typeof commentId === 'string') {
+      return UUID.test(commentId) ? this.lookup.findBoardIdByComment(commentId) : null;
     }
     return null;
   }
