@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const CreateCommentSchema = z.object({
-    name: z.string().min(1).max(2000)
+    content: z.string().min(1).max(2000)
 })
 
 export type CreateCommentInput = z.infer<typeof CreateCommentSchema>
