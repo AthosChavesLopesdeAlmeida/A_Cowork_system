@@ -36,6 +36,13 @@
       "when": 1796579072419,
       "tag": "0004_chunky_arachne",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797105778007,
+      "tag": "0005_sudden_living_lightning",
+      "breakpoints": true
     }
   ]
 }
