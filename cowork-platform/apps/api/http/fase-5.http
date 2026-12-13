@@ -1,0 +1,612 @@
+###############################################################################
+# FLUXO DE TESTES - FASE 5 (comentários)
+#
+# Extensão necessária no VS Code: "REST Client" (humao.rest-client)
+#
+# Como usar:
+#   1. Suba a API (npm run dev:api) e o Postgres (npm run dev:infra).
+#   2. Execute as requisições NA ORDEM, clicando em "Send Request" acima de
+#      cada "###". Várias requisições usam ids devolvidas pelas anteriores.
+#   3. Compare o status da resposta com o "ESPERADO" de cada passo.
+#
+# Personagens:
+#   owner    -> dono do board
+#   manager  -> participante com papel manager
+#   member   -> participante com papel member
+#   outsider -> usuário que NÃO participa do board
+#
+# Regra de exclusão testada aqui: só o autor, um manager ou o owner excluem
+# um comentário.
+#
+# Cookies: cada requisição usa "# @no-cookie-jar" e envia o cookie do usuário
+# à mão, para simular vários usuários ao mesmo tempo.
+#
+# Atenção: o login tem limite de 5 tentativas por minuto por IP. Este fluxo
+# faz 4 logins, então não o execute duas vezes seguidas sem esperar um minuto.
+###############################################################################
+
+@baseUrl = http://localhost:3001/api
+@json = application/json
+
+# Cookies de sessão (vêm do Set-Cookie de cada login)
+@cookieOwner = {{loginOwner.response.headers.Set-Cookie}}
+@cookieManager = {{loginManager.response.headers.Set-Cookie}}
+@cookieMember = {{loginMember.response.headers.Set-Cookie}}
+@cookieOutsider = {{loginOutsider.response.headers.Set-Cookie}}
+
+# Ids (vêm das respostas dos passos anteriores)
+@memberId = {{registerMember.response.body.$.id}}
+@boardId = {{createBoard.response.body.$.id}}
+@columnId = {{createColumn.response.body.$.id}}
+@task1Id = {{createTask1.response.body.$.id}}
+@task2Id = {{createTask2.response.body.$.id}}
+@comment1Id = {{createComment1.response.body.$.id}}
+@comment2Id = {{createComment2.response.body.$.id}}
+@comment3Id = {{createComment3.response.body.$.id}}
+@comment4Id = {{createComment4.response.body.$.id}}
+@comment5Id = {{createComment5.response.body.$.id}}
+@comment6Id = {{createComment6.response.body.$.id}}
+
+# Id que não existe em nenhuma tabela (para os testes de 404)
+@ghostId = 00000000-0000-4000-8000-000000000000
+
+
+###############################################################################
+# 0. PREPARAÇÃO: USUÁRIOS, BOARD, COLUNA, TAREFAS E MEMBROS
+###############################################################################
+
+### 0.1 Registrar owner
+# ESPERADO: 201
+# @name registerOwner
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "owner",
+  "email": "owner@mail.com",
+  "password": "12345678"
+}
+
+### 0.2 Registrar manager
+# ESPERADO: 201
+# @name registerManager
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "manager",
+  "email": "manager@mail.com",
+  "password": "12345678"
+}
+
+### 0.3 Registrar member
+# ESPERADO: 201
+# @name registerMember
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "member",
+  "email": "member@mail.com",
+  "password": "12345678"
+}
+
+### 0.4 Registrar outsider
+# ESPERADO: 201
+# @name registerOutsider
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "outsider",
+  "email": "outsider@mail.com",
+  "password": "12345678"
+}
+
+### 0.5 Login do owner
+# ESPERADO: 200
+# @name loginOwner
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "owner@mail.com",
+  "password": "12345678"
+}
+
+### 0.6 Login do manager
+# ESPERADO: 200
+# @name loginManager
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "manager@mail.com",
+  "password": "12345678"
+}
+
+### 0.7 Login do member
+# ESPERADO: 200
+# @name loginMember
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "member@mail.com",
+  "password": "12345678"
+}
+
+### 0.8 Login do outsider
+# ESPERADO: 200
+# @name loginOutsider
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "outsider@mail.com",
+  "password": "12345678"
+}
+
+### 0.9 Owner cria o board
+# ESPERADO: 201
+# @name createBoard
+# @no-cookie-jar
+POST {{baseUrl}}/boards
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "Board da fase 5",
+  "description": "Comentários"
+}
+
+### 0.10 Owner adiciona o manager
+# ESPERADO: 201 (role "manager")
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/members
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "email": "manager@mail.com",
+  "role": "manager"
+}
+
+### 0.11 Owner adiciona o member
+# ESPERADO: 201 (role "member")
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/members
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "email": "member@mail.com",
+  "role": "member"
+}
+
+### 0.12 Owner cria uma coluna
+# ESPERADO: 201
+# @name createColumn
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "To Do"
+}
+
+### 0.13 Owner cria a tarefa 1
+# ESPERADO: 201
+# @name createTask1
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{columnId}}",
+  "title": "Tarefa 1"
+}
+
+### 0.14 Owner cria a tarefa 2 (usada no teste de cascade)
+# ESPERADO: 201
+# @name createTask2
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{columnId}}",
+  "title": "Tarefa 2"
+}
+
+
+###############################################################################
+# 1. CRIAR COMENTÁRIOS (qualquer participante)
+###############################################################################
+
+### 1.1 Member comenta na tarefa 1
+# ESPERADO: 201, com o conteúdo e o authorId do member
+# @name createComment1
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": "Comentário do member"
+}
+
+### 1.2 Manager comenta na tarefa 1
+# ESPERADO: 201
+# @name createComment2
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "content": "Comentário do manager"
+}
+
+### 1.3 Owner comenta na tarefa 1
+# ESPERADO: 201
+# @name createComment3
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "content": "Comentário do owner"
+}
+
+### 1.4 Member comenta de novo (será excluído por um manager mais tarde)
+# ESPERADO: 201
+# @name createComment4
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": "Outro comentário do member"
+}
+
+### 1.5 Outsider tenta comentar
+# ESPERADO: 404 (não participa do board)
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "content": "Proibido"
+}
+
+### 1.6 Comentar com conteúdo vazio
+# ESPERADO: 400
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": ""
+}
+
+### 1.7 Comentar só com espaços
+# ESPERADO: 400 (o conteúdo é aparado antes de validar)
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": "     "
+}
+
+### 1.8 Comentar sem o campo content
+# ESPERADO: 400
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{}
+
+### 1.9 Comentar em tarefa que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{ghostId}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": "Sem tarefa"
+}
+
+
+###############################################################################
+# 2. LISTAR COMENTÁRIOS (qualquer participante)
+###############################################################################
+
+### 2.1 Member lista os comentários da tarefa 1
+# ESPERADO: 200, 4 comentários, cada um com o nome do autor
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieMember}}
+
+### 2.2 Outsider tenta listar
+# ESPERADO: 404
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieOutsider}}
+
+### 2.3 Listar os comentários de uma tarefa que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{ghostId}}/comments
+Cookie: {{cookieOwner}}
+
+### 2.4 Listar os comentários da tarefa 2 (sem comentários)
+# ESPERADO: 200, lista vazia []
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task2Id}}/comments
+Cookie: {{cookieOwner}}
+
+
+###############################################################################
+# 3. EXCLUIR: AUTOR, MANAGER E OWNER
+###############################################################################
+
+### 3.1 Member tenta excluir o comentário do manager
+# ESPERADO: 403 (não é o autor nem moderador)
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment2Id}}
+Cookie: {{cookieMember}}
+
+### 3.2 Member tenta excluir o comentário do owner
+# ESPERADO: 403
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment3Id}}
+Cookie: {{cookieMember}}
+
+### 3.3 Manager tenta excluir o comentário do owner (moderação)
+# ESPERADO: 204 (manager modera qualquer comentário)
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment3Id}}
+Cookie: {{cookieManager}}
+
+### 3.4 Member exclui o próprio comentário
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment1Id}}
+Cookie: {{cookieMember}}
+
+### 3.5 Owner exclui o comentário do manager
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment2Id}}
+Cookie: {{cookieOwner}}
+
+### 3.6 Manager exclui o segundo comentário do member
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment4Id}}
+Cookie: {{cookieManager}}
+
+### 3.7 Excluir de novo um comentário já excluído
+# ESPERADO: 404
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment1Id}}
+Cookie: {{cookieOwner}}
+
+### 3.8 Excluir um comentário que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{ghostId}}
+Cookie: {{cookieOwner}}
+
+### 3.9 Conferir a lista
+# ESPERADO: 200, lista vazia [] (todos foram excluídos)
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieOwner}}
+
+
+###############################################################################
+# 4. QUEM SAI DO BOARD OU EXCLUI A CONTA: OS COMENTÁRIOS FICAM
+###############################################################################
+
+### 4.1 Member cria um comentário
+# ESPERADO: 201
+# @name createComment5
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": "Comentário 5 do member"
+}
+
+### 4.2 Member cria outro comentário
+# ESPERADO: 201
+# @name createComment6
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "content": "Comentário 6 do member"
+}
+
+### 4.3 Member sai do board
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{boardId}}/members/{{memberId}}
+Cookie: {{cookieMember}}
+
+### 4.4 Member tenta listar os comentários depois de sair
+# ESPERADO: 404 (não participa mais)
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieMember}}
+
+### 4.5 Member tenta excluir o próprio comentário depois de sair
+# ESPERADO: 404 (sem participação, nem chega à regra do autor)
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment5Id}}
+Cookie: {{cookieMember}}
+
+### 4.6 Owner lista os comentários
+# ESPERADO: 200, os 2 comentários do member continuam lá, com o nome dele
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieOwner}}
+
+### 4.7 Member exclui a própria conta
+# ESPERADO: 204 (não é owner de nenhum board)
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "password": "12345678"
+}
+
+### 4.8 Owner lista os comentários de novo
+# ESPERADO: 200, os 2 comentários continuam, agora com o autor nulo (usuário removido)
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieOwner}}
+
+### 4.9 Manager exclui o comentário de autor removido
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment5Id}}
+Cookie: {{cookieManager}}
+
+### 4.10 Owner exclui o outro comentário de autor removido
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{comment6Id}}
+Cookie: {{cookieOwner}}
+
+### 4.11 Conferir a lista
+# ESPERADO: 200, lista vazia []
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task1Id}}/comments
+Cookie: {{cookieOwner}}
+
+
+###############################################################################
+# 5. OUTSIDER NÃO EXCLUI COMENTÁRIO DE BOARD ALHEIO
+###############################################################################
+
+### 5.1 Owner cria um comentário na tarefa 1
+# ESPERADO: 201
+# @name createComment7
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task1Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "content": "Comentário protegido"
+}
+
+### 5.2 Outsider tenta excluir o comentário
+# ESPERADO: 404 (não revela que o comentário existe)
+# @no-cookie-jar
+DELETE {{baseUrl}}/comments/{{createComment7.response.body.$.id}}
+Cookie: {{cookieOutsider}}
+
+
+###############################################################################
+# 6. CASCADE: EXCLUIR A TAREFA APAGA OS COMENTÁRIOS DELA
+###############################################################################
+
+### 6.1 Owner comenta na tarefa 2
+# ESPERADO: 201
+# @no-cookie-jar
+POST {{baseUrl}}/tasks/{{task2Id}}/comments
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "content": "Esse comentário vai sumir com a tarefa"
+}
+
+### 6.2 Owner exclui a tarefa 2
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/tasks/{{task2Id}}
+Cookie: {{cookieOwner}}
+
+### 6.3 Listar os comentários da tarefa excluída
+# ESPERADO: 404
+# @no-cookie-jar
+GET {{baseUrl}}/tasks/{{task2Id}}/comments
+Cookie: {{cookieOwner}}
+
+# Conferência no banco (PowerShell): deve retornar 0
+#   docker exec -it cowork-postgres psql -U cowork -d cowork -c "select count(*) from comments where task_id = '<id da tarefa 2>';"
+
+
+###############################################################################
+# LIMPEZA (para poder rodar o fluxo de novo)
+# A conta do member já foi excluída no passo 4.7.
+###############################################################################
+
+### L.1 Owner exclui o board (apaga colunas, tarefas e comentários pelo cascade)
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{boardId}}
+Cookie: {{cookieOwner}}
+
+### L.2 Excluir a conta do owner
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "password": "12345678"
+}
+
+### L.3 Excluir a conta do manager
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "password": "12345678"
+}
+
+### L.4 Excluir a conta do outsider
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "password": "12345678"
+}

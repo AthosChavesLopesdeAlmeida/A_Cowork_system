@@ -1,0 +1,1003 @@
+###############################################################################
+# FLUXO DE TESTES - FASE 4 (colunas e tarefas)
+#
+# Extensão necessária no VS Code: "REST Client" (humao.rest-client)
+#
+# Como usar:
+#   1. Suba a API (npm run dev:api) e o Postgres (npm run dev:infra).
+#   2. Execute as requisições NA ORDEM, clicando em "Send Request" acima de
+#      cada "###". Várias requisições usam ids devolvidas pelas anteriores.
+#   3. Compare o status da resposta com o "ESPERADO" de cada passo.
+#
+# Personagens:
+#   owner    -> dono do board
+#   manager  -> participante com papel manager
+#   member   -> participante com papel member
+#   outsider -> usuário que NÃO participa do board
+#
+# Cookies: cada requisição usa "# @no-cookie-jar" e envia o cookie do usuário
+# à mão, para simular vários usuários ao mesmo tempo.
+#
+# Atenção: o login tem limite de 5 tentativas por minuto por IP. Este fluxo
+# faz 4 logins, então não o execute duas vezes seguidas sem esperar um minuto.
+###############################################################################
+
+@baseUrl = http://localhost:3001/api
+@json = application/json
+
+# Cookies de sessão (vêm do Set-Cookie de cada login)
+@cookieOwner = {{loginOwner.response.headers.Set-Cookie}}
+@cookieManager = {{loginManager.response.headers.Set-Cookie}}
+@cookieMember = {{loginMember.response.headers.Set-Cookie}}
+@cookieOutsider = {{loginOutsider.response.headers.Set-Cookie}}
+
+# Ids (vêm das respostas dos passos anteriores)
+@boardId = f489affd-296c-44c5-ba25-dfb99a370de4 
+@colAId = {{createColA.response.body.$.id}}
+@colBId = {{createColB.response.body.$.id}}
+@colCId = {{createColC.response.body.$.id}}
+@colDId = {{createColD.response.body.$.id}}
+@task1Id = {{createTask1.response.body.$.id}}
+@task2Id = {{createTask2.response.body.$.id}}
+@task3Id = {{createTask3.response.body.$.id}}
+
+# Id que não existe em nenhuma tabela (para os testes de 404)
+@ghostId = 00000000-0000-4000-8000-000000000000
+
+
+###############################################################################
+# 0. PREPARAÇÃO: USUÁRIOS, BOARD E MEMBROS
+###############################################################################
+
+### 0.1 Registrar owner
+# ESPERADO: 201
+# @name registerOwner
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "owner",
+  "email": "owner@mail.com",
+  "password": "12345678"
+}
+
+### 0.2 Registrar manager
+# ESPERADO: 201
+# @name registerManager
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "manager",
+  "email": "manager@mail.com",
+  "password": "12345678"
+}
+
+### 0.3 Registrar member
+# ESPERADO: 201
+# @name registerMember
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "member",
+  "email": "member@mail.com",
+  "password": "12345678"
+}
+
+### 0.4 Registrar outsider
+# ESPERADO: 201
+# @name registerOutsider
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "outsider",
+  "email": "outsider@mail.com",
+  "password": "12345678"
+}
+
+### 0.5 Login do owner
+# ESPERADO: 200
+# @name loginOwner
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "owner@mail.com",
+  "password": "12345678"
+}
+
+### 0.6 Login do manager
+# ESPERADO: 200
+# @name loginManager
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "manager@mail.com",
+  "password": "12345678"
+}
+
+### 0.7 Login do member
+# ESPERADO: 200
+# @name loginMember
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "member@mail.com",
+  "password": "12345678"
+}
+
+### 0.8 Login do outsider
+# ESPERADO: 200
+# @name loginOutsider
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "outsider@mail.com",
+  "password": "12345678"
+}
+
+### 0.9 Owner cria o board
+# ESPERADO: 201
+# @name createBoard
+# @no-cookie-jar
+POST {{baseUrl}}/boards
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "Board da fase 4",
+  "description": "Colunas e tarefas"
+}
+
+### 0.10 Owner adiciona o manager
+# ESPERADO: 201 (role "manager")
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/members
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "email": "manager@mail.com",
+  "role": "manager"
+}
+
+### 0.11 Owner adiciona o member
+# ESPERADO: 201 (role "member")
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/members
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "email": "member@mail.com",
+  "role": "member"
+}
+
+
+###############################################################################
+# 1. COLUNAS: CRIAR E LISTAR
+###############################################################################
+
+### 1.1 Owner cria a coluna A ("To Do")
+# ESPERADO: 201, com "position" preenchida
+# @name createColA
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "To Do"
+}
+
+### 1.2 Manager cria a coluna B ("Doing")
+# ESPERADO: 201
+# @name createColB
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "name": "Doing"
+}
+
+### 1.3 Owner cria a coluna C ("Done")
+# ESPERADO: 201
+# @name createColC
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "Done"
+}
+
+### 1.4 Owner cria a coluna D ("Extra", será excluída depois)
+# ESPERADO: 201
+# @name createColD
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "Extra"
+}
+
+### 1.5 Member tenta criar coluna
+# ESPERADO: 403 (member não cria coluna)
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "name": "Proibida"
+}
+
+### 1.6 Outsider tenta criar coluna
+# ESPERADO: 404 (não participa do board)
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "name": "Proibida"
+}
+
+### 1.7 Criar coluna sem nome
+# ESPERADO: 400 (validação)
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/columns
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": ""
+}
+
+### 1.8 Member lista as colunas
+# ESPERADO: 200, ordem: To Do, Doing, Done, Extra
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/columns
+Cookie: {{cookieMember}}
+
+### 1.9 Outsider tenta listar as colunas
+# ESPERADO: 404
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/columns
+Cookie: {{cookieOutsider}}
+
+
+###############################################################################
+# 2. COLUNAS: EDITAR, REORDENAR E EXCLUIR
+###############################################################################
+
+### 2.1 Manager renomeia a coluna C
+# ESPERADO: 200, com name "Concluído"
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colCId}}
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "name": "Concluído"
+}
+
+### 2.2 Member tenta renomear a coluna C
+# ESPERADO: 403
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colCId}}
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "name": "Proibida"
+}
+
+### 2.3 Outsider tenta renomear a coluna C
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colCId}}
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "name": "Proibida"
+}
+
+### 2.4 Mover a coluna C para entre A e B
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colCId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "prevId": "{{colAId}}",
+  "nextId": "{{colBId}}"
+}
+
+### 2.5 Conferir a nova ordem
+# ESPERADO: 200, ordem: To Do, Concluído, Doing, Extra
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/columns
+Cookie: {{cookieOwner}}
+
+### 2.6 Mover a coluna C de volta para o fim (depois da D)
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colCId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "prevId": "{{colDId}}",
+  "nextId": null
+}
+
+### 2.7 Mover a coluna B para o início
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colBId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "prevId": null,
+  "nextId": "{{colAId}}"
+}
+
+### 2.8 Conferir a ordem
+# ESPERADO: 200, ordem: Doing, To Do, Extra, Concluído
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/columns
+Cookie: {{cookieOwner}}
+
+### 2.9 Devolver a coluna B para o meio (entre A e D)
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colBId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "prevId": "{{colAId}}",
+  "nextId": "{{colDId}}"
+}
+
+### 2.10 Coluna como vizinha de si mesma
+# ESPERADO: 400
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colBId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "prevId": "{{colBId}}",
+  "nextId": null
+}
+
+### 2.11 Vizinha que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colBId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "prevId": "{{ghostId}}",
+  "nextId": null
+}
+
+### 2.12 Corpo vazio
+# ESPERADO: 400 (pelo menos um campo é obrigatório)
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{colBId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{}
+
+### 2.13 Coluna que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/columns/{{ghostId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "name": "Fantasma"
+}
+
+### 2.14 Conferir a ordem final das colunas
+# ESPERADO: 200, ordem: To Do, Doing, Extra, Concluído
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/columns
+Cookie: {{cookieOwner}}
+
+### 2.15 Member tenta excluir a coluna D
+# ESPERADO: 403
+# @no-cookie-jar
+DELETE {{baseUrl}}/columns/{{colDId}}
+Cookie: {{cookieMember}}
+
+### 2.16 Manager exclui a coluna D
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/columns/{{colDId}}
+Cookie: {{cookieManager}}
+
+### 2.17 Excluir de novo a coluna D
+# ESPERADO: 404
+# @no-cookie-jar
+DELETE {{baseUrl}}/columns/{{colDId}}
+Cookie: {{cookieManager}}
+
+
+###############################################################################
+# 3. TAREFAS: CRIAR E LISTAR
+###############################################################################
+
+### 3.1 Owner cria a tarefa 1 na coluna A
+# ESPERADO: 201, priority "medium" (padrão), completedAt nulo
+# @name createTask1
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colAId}}",
+  "title": "Tarefa 1",
+  "description": "Primeira tarefa"
+}
+
+### 3.2 Manager cria a tarefa 2 na coluna A
+# ESPERADO: 201
+# @name createTask2
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "columnId": "{{colAId}}",
+  "title": "Tarefa 2",
+  "priority": "low"
+}
+
+### 3.3 Owner cria a tarefa 3 na coluna A, com prazo
+# ESPERADO: 201
+# @name createTask3
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colAId}}",
+  "title": "Tarefa 3",
+  "priority": "high",
+  "dueDate": "2026-12-31T12:00:00.000Z"
+}
+
+### 3.4 Member tenta criar tarefa
+# ESPERADO: 403
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "columnId": "{{colAId}}",
+  "title": "Proibida"
+}
+
+### 3.5 Outsider tenta criar tarefa
+# ESPERADO: 404
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "columnId": "{{colAId}}",
+  "title": "Proibida"
+}
+
+### 3.6 Criar tarefa sem título
+# ESPERADO: 400
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colAId}}"
+}
+
+### 3.7 Criar tarefa com prioridade inválida
+# ESPERADO: 400
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colAId}}",
+  "title": "Prioridade errada",
+  "priority": "urgentissima"
+}
+
+### 3.8 Criar tarefa em coluna que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{ghostId}}",
+  "title": "Sem coluna"
+}
+
+### 3.9 Criar tarefa em coluna excluída (a D)
+# ESPERADO: 404
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{boardId}}/tasks
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colDId}}",
+  "title": "Coluna apagada"
+}
+
+### 3.10 Member lista as tarefas
+# ESPERADO: 200, 3 tarefas na coluna A, ordem: Tarefa 1, 2, 3
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/tasks
+Cookie: {{cookieMember}}
+
+### 3.11 Outsider tenta listar as tarefas
+# ESPERADO: 404
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/tasks
+Cookie: {{cookieOutsider}}
+
+
+###############################################################################
+# 4. TAREFAS: EDITAR
+###############################################################################
+
+### 4.1 Manager edita a tarefa 1
+# ESPERADO: 200, com os novos valores
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "title": "Tarefa 1 (editada)",
+  "priority": "high",
+  "dueDate": "2026-12-25T09:00:00.000Z"
+}
+
+### 4.2 Limpar a descrição e o prazo da tarefa 1
+# ESPERADO: 200, com description e dueDate nulos
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "description": null,
+  "dueDate": null
+}
+
+### 4.3 Corpo vazio
+# ESPERADO: 400
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{}
+
+### 4.4 Prioridade inválida
+# ESPERADO: 400
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "priority": "urgentissima"
+}
+
+### 4.5 Member tenta editar
+# ESPERADO: 403
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "title": "Proibida"
+}
+
+### 4.6 Outsider tenta editar
+# ESPERADO: 404 (não participa do board da tarefa)
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "title": "Proibida"
+}
+
+### 4.7 Tarefa que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{ghostId}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "title": "Fantasma"
+}
+
+
+###############################################################################
+# 5. TAREFAS: MOVER E REORDENAR
+###############################################################################
+
+### 5.1 Mover a tarefa 3 para a coluna B (vazia, sem vizinhos)
+# ESPERADO: 200, columnId = coluna B
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colBId}}",
+  "prevTaskId": null,
+  "nextTaskId": null
+}
+
+### 5.2 Mover a tarefa 2 para o início da coluna B (antes da tarefa 3)
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task2Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "columnId": "{{colBId}}",
+  "prevTaskId": null,
+  "nextTaskId": "{{task3Id}}"
+}
+
+### 5.3 Mover a tarefa 1 para entre a 2 e a 3, na coluna B
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task1Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colBId}}",
+  "prevTaskId": "{{task2Id}}",
+  "nextTaskId": "{{task3Id}}"
+}
+
+### 5.4 Conferir a ordem
+# ESPERADO: 200, coluna B com: Tarefa 2, Tarefa 1 (editada), Tarefa 3
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/tasks
+Cookie: {{cookieOwner}}
+
+### 5.5 Reordenar dentro da mesma coluna: tarefa 3 para o início
+# ESPERADO: 200
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colBId}}",
+  "prevTaskId": null,
+  "nextTaskId": "{{task2Id}}"
+}
+
+### 5.6 Conferir a ordem
+# ESPERADO: 200, coluna B com: Tarefa 3, Tarefa 2, Tarefa 1 (editada)
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/tasks
+Cookie: {{cookieOwner}}
+
+### 5.7 Mover a tarefa 3 para a coluna A usando um vizinho que está na coluna B
+# ESPERADO: 404 (o vizinho precisa estar na coluna de destino)
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colAId}}",
+  "prevTaskId": "{{task1Id}}",
+  "nextTaskId": null
+}
+
+### 5.8 Tarefa como vizinha de si mesma
+# ESPERADO: 400
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colBId}}",
+  "prevTaskId": "{{task3Id}}",
+  "nextTaskId": null
+}
+
+### 5.9 Mover para uma coluna que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{ghostId}}",
+  "prevTaskId": null,
+  "nextTaskId": null
+}
+
+### 5.10 Mover para uma coluna excluída (a D)
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "columnId": "{{colDId}}",
+  "prevTaskId": null,
+  "nextTaskId": null
+}
+
+### 5.11 Member tenta mover
+# ESPERADO: 403
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "columnId": "{{colAId}}",
+  "prevTaskId": null,
+  "nextTaskId": null
+}
+
+### 5.12 Outsider tenta mover
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}/position
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "columnId": "{{colAId}}",
+  "prevTaskId": null,
+  "nextTaskId": null
+}
+
+
+###############################################################################
+# 6. TAREFAS: CONCLUSÃO (qualquer participante)
+###############################################################################
+
+### 6.1 Member marca a tarefa 2 como concluída
+# ESPERADO: 200, completedAt preenchido (anote o valor)
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task2Id}}/completion
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "completed": true
+}
+
+### 6.2 Marcar de novo (idempotência)
+# ESPERADO: 200, completedAt IGUAL ao do passo 6.1
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task2Id}}/completion
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "completed": true
+}
+
+### 6.3 Manager desmarca a tarefa 2
+# ESPERADO: 200, completedAt nulo
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task2Id}}/completion
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "completed": false
+}
+
+### 6.4 Valor inválido
+# ESPERADO: 400
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task2Id}}/completion
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "completed": "sim"
+}
+
+### 6.5 Outsider tenta concluir
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task2Id}}/completion
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "completed": true
+}
+
+### 6.6 Tarefa que não existe
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{ghostId}}/completion
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "completed": true
+}
+
+
+###############################################################################
+# 7. TAREFAS: EXCLUIR
+###############################################################################
+
+### 7.1 Member tenta excluir a tarefa 1
+# ESPERADO: 403
+# @no-cookie-jar
+DELETE {{baseUrl}}/tasks/{{task1Id}}
+Cookie: {{cookieMember}}
+
+### 7.2 Outsider tenta excluir a tarefa 1
+# ESPERADO: 404
+# @no-cookie-jar
+DELETE {{baseUrl}}/tasks/{{task1Id}}
+Cookie: {{cookieOutsider}}
+
+### 7.3 Manager exclui a tarefa 1
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/tasks/{{task1Id}}
+Cookie: {{cookieManager}}
+
+### 7.4 Excluir a tarefa 1 de novo
+# ESPERADO: 404
+# @no-cookie-jar
+DELETE {{baseUrl}}/tasks/{{task1Id}}
+Cookie: {{cookieManager}}
+
+### 7.5 Conferir a lista
+# ESPERADO: 200, só as tarefas 3 e 2 (ambas na coluna B)
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/tasks
+Cookie: {{cookieOwner}}
+
+### 7.6 Excluir a coluna B (apaga as tarefas dela junto, pelo cascade)
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/columns/{{colBId}}
+Cookie: {{cookieOwner}}
+
+### 7.7 Conferir a lista
+# ESPERADO: 200, lista vazia []
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/tasks
+Cookie: {{cookieOwner}}
+
+### 7.8 Editar uma tarefa apagada pelo cascade
+# ESPERADO: 404
+# @no-cookie-jar
+PATCH {{baseUrl}}/tasks/{{task3Id}}
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "title": "Já era"
+}
+
+### 7.9 Conferir as colunas restantes
+# ESPERADO: 200, só To Do e Concluído
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{boardId}}/columns
+Cookie: {{cookieOwner}}
+
+
+###############################################################################
+# LIMPEZA (para poder rodar o fluxo de novo)
+###############################################################################
+
+### L.1 Owner exclui o board (apaga colunas e tarefas restantes pelo cascade)
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{boardId}}
+Cookie: {{cookieOwner}}
+
+### L.2 Excluir a conta do owner
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieOwner}}
+
+{
+  "password": "12345678"
+}
+
+### L.3 Excluir a conta do manager
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieManager}}
+
+{
+  "password": "12345678"
+}
+
+### L.4 Excluir a conta do member
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieMember}}
+
+{
+  "password": "12345678"
+}
+
+### L.5 Excluir a conta do outsider
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookieOutsider}}
+
+{
+  "password": "12345678"
+}

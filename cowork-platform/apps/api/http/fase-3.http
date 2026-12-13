@@ -1,0 +1,328 @@
+###############################################################################
+# FLUXO DE TESTES - FASE 3 (boards, membros e permissões)
+#
+# Extensão necessária no VS Code: "REST Client" (humao.rest-client)
+#
+# Como usar:
+#   1. Suba a API (npm run dev:api) e o Postgres (npm run dev:infra).
+#   2. Execute as requisições NA ORDEM, clicando em "Send Request" acima de
+#      cada "###". Várias requisições usam ids devolvidas pelas anteriores.
+#   3. Compare o status da resposta com o "ESPERADO" de cada passo.
+#
+# Cookies: cada requisição usa "# @no-cookie-jar" e envia o cookie do usuário
+# à mão (cookie1 ou cookie2). Assim dá para simular dois usuários ao mesmo
+# tempo, sem o jar compartilhado do REST Client misturar as sessões.
+#
+# Atenção: o login tem limite de 5 tentativas por minuto por IP.
+###############################################################################
+
+@baseUrl = http://localhost:3001/api
+@json = application/json
+
+# Cookie de sessão de cada usuário (vem do Set-Cookie do login)
+@cookie1 = {{login1.response.headers.Set-Cookie}}
+@cookie2 = {{login2.response.headers.Set-Cookie}}
+
+# Ids (vêm das respostas dos passos anteriores)
+@user1Id = {{register1.response.body.$.id}}
+@user2Id = {{register2.response.body.$.id}}
+@board1Id = 682fe425-f93d-4ea7-b012-92173ee0787c
+@board2Id = 79949ef5-a23d-4736-a090-22b1782c96a5
+
+
+###############################################################################
+# 1. CRIAR OS DOIS USUÁRIOS E LOGAR COM O PRIMEIRO
+###############################################################################
+
+### 1.1 Registrar user1
+# ESPERADO: 201
+# @name register1
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "user1",
+  "email": "user1@mail.com",
+  "password": "12345678"
+}
+
+### 1.2 Registrar user2
+# ESPERADO: 201
+# @name register2
+# @no-cookie-jar
+POST {{baseUrl}}/auth/register
+Content-Type: {{json}}
+
+{
+  "name": "user2",
+  "email": "user2@mail.com",
+  "password": "12345678"
+}
+
+### 1.3 Login do user1
+# ESPERADO: 200 (e Set-Cookie nos headers)
+# @name login1
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "user1@mail.com",
+  "password": "12345678"
+}
+
+
+###############################################################################
+# 2. CRIAR DOIS BOARDS (user1)
+###############################################################################
+
+### 2.1 Criar board1
+# ESPERADO: 201
+# @name createBoard1
+# @no-cookie-jar
+POST {{baseUrl}}/boards
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "name": "board1",
+  "description": "First board"
+}
+
+### 2.2 Criar board2
+# ESPERADO: 201
+# @name createBoard2
+# @no-cookie-jar
+POST {{baseUrl}}/boards
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "name": "board2",
+  "description": "Second board"
+}
+
+### 2.3 Listar os boards do user1 (conferência)
+# ESPERADO: 200, com 2 boards e role "owner" nos dois
+# @no-cookie-jar
+GET {{baseUrl}}/boards
+Cookie: {{cookie1}}
+
+
+###############################################################################
+# 3. TENTAR EXCLUIR A CONTA (user1 é owner)
+###############################################################################
+
+### 3.1 Excluir conta do user1
+# ESPERADO: 409, com a lista dos 2 boards no corpo
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "password": "12345678"
+}
+
+
+###############################################################################
+# 4. EXCLUIR O SEGUNDO BOARD
+###############################################################################
+
+### 4.1 Excluir board2
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board2Id}}
+Cookie: {{cookie1}}
+
+
+###############################################################################
+# 5. ADICIONAR O USER2 AO PRIMEIRO BOARD
+###############################################################################
+
+### 5.1 Adicionar user2 ao board1
+# ESPERADO: 201 (role "member")
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{board1Id}}/members
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "email": "user2@mail.com"
+}
+
+
+###############################################################################
+# 6. LOGAR COMO USER2 (user2 é member do board1)
+###############################################################################
+
+### 6.1 Login do user2
+# ESPERADO: 200
+# @name login2
+# @no-cookie-jar
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "user2@mail.com",
+  "password": "12345678"
+}
+
+### 6.2 user2 tenta excluir o board1
+# ESPERADO: 403 (member não exclui board)
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}
+Cookie: {{cookie2}}
+
+### 6.3 user2 tenta remover o owner do board2
+# ESPERADO: 404 (o board2 já foi excluído no passo 4)
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board2Id}}/members/{{user1Id}}
+Cookie: {{cookie2}}
+
+### 6.4 user2 tenta remover o owner do board1
+# ESPERADO: 403 (member não expulsa ninguém)
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}/members/{{user1Id}}
+Cookie: {{cookie2}}
+
+
+###############################################################################
+# 7. COMO USER1 (OWNER)
+###############################################################################
+
+### 7.1 Remover o user2 do board1
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}/members/{{user2Id}}
+Cookie: {{cookie1}}
+
+### 7.2 Adicionar o user2 ao board1 de novo
+# ESPERADO: 201 (role "member")
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{board1Id}}/members
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "email": "user2@mail.com"
+}
+
+### 7.3 Promover o user2 a manager
+# ESPERADO: 200 (role "manager")
+# @no-cookie-jar
+PATCH {{baseUrl}}/boards/{{board1Id}}/members/{{user2Id}}
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "role": "manager"
+}
+
+
+###############################################################################
+# 8. COMO USER2 (AGORA MANAGER)
+###############################################################################
+
+### 8.1 user2 tenta excluir o board1
+# ESPERADO: 403 (só o owner exclui)
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}
+Cookie: {{cookie2}}
+
+### 8.2 user2 tenta remover o owner do board2
+# ESPERADO: 404 (o board2 não existe mais)
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board2Id}}/members/{{user1Id}}
+Cookie: {{cookie2}}
+
+### 8.3 user2 tenta remover o owner do board1
+# ESPERADO: 403 (ninguém expulsa o owner)
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}/members/{{user1Id}}
+Cookie: {{cookie2}}
+
+
+###############################################################################
+# 9. COMO USER1: TRANSFERIR A OWNERSHIP PARA O USER2
+###############################################################################
+
+### 9.1 Transferir a ownership do board1
+# ESPERADO: 204
+# @no-cookie-jar
+POST {{baseUrl}}/boards/{{board1Id}}/transfer-ownership
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "userId": "{{user2Id}}"
+}
+
+### 9.2 Conferência: o user1 agora é manager no board1
+# ESPERADO: 200, com role "manager"
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{board1Id}}
+Cookie: {{cookie1}}
+
+
+###############################################################################
+# 10. COMO USER2 (NOVO OWNER): EXPULSAR O EX-OWNER
+###############################################################################
+
+### 10.1 Expulsar o user1 do board1
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}/members/{{user1Id}}
+Cookie: {{cookie2}}
+
+### 10.2 Conferência: o user1 não enxerga mais o board1
+# ESPERADO: 404
+# @no-cookie-jar
+GET {{baseUrl}}/boards/{{board1Id}}
+Cookie: {{cookie1}}
+
+
+###############################################################################
+# 11. COMO USER1: EXCLUIR A CONTA
+###############################################################################
+
+### 11.1 Excluir a conta do user1
+# ESPERADO: 204 (não é mais owner de nenhum board)
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookie1}}
+
+{
+  "password": "12345678"
+}
+
+### 11.2 Conferência: a sessão do user1 sumiu com a conta
+# ESPERADO: 401
+# @no-cookie-jar
+GET {{baseUrl}}/me
+Cookie: {{cookie1}}
+
+
+###############################################################################
+# LIMPEZA (para poder rodar o fluxo de novo)
+# user2 é o owner do board1 e ainda tem conta.
+###############################################################################
+
+### L.1 Excluir o board1 (user2)
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/boards/{{board1Id}}
+Cookie: {{cookie2}}
+
+### L.2 Excluir a conta do user2
+# ESPERADO: 204
+# @no-cookie-jar
+DELETE {{baseUrl}}/me
+Content-Type: {{json}}
+Cookie: {{cookie2}}
+
+{
+  "password": "12345678"
+}

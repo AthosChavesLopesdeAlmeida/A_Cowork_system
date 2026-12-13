@@ -7,8 +7,6 @@ import { CurrentBoardRole, type BoardRoleName } from '../../common/decorators/bo
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { MembersService } from './members.service.js';
 
-
-
 @Controller('boards/:boardId')
 @UseGuards(BoardRoleGuard)
 export class MembersController {

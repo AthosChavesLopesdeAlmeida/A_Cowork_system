@@ -11,6 +11,8 @@ export class ColumnsController {
     constructor (private readonly columns: ColumnsService) {}
 
     @Get('boards/:boardId/columns')
+    @UseGuards(BoardRoleGuard)
+    @BoardRoles('owner', 'manager', 'member')
     list(
         @CurrentBoardId() boardId: string,
     ) {

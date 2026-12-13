@@ -48,7 +48,7 @@ export class MembersRepository {
     return member ?? null;
   }
 
-  async add (userId: string, boardId: string, role: 'member' | 'manager') {
+  async add (boardId: string, userId: string, role: 'member' | 'manager') {
     const [member] = await this.db
       .insert(board_participants)
       .values({boardId, userId, role})
@@ -57,7 +57,7 @@ export class MembersRepository {
       return member
   }
 
-  async updateRole (userId: string, boardId: string, role: 'member' | 'manager') {
+  async updateRole (boardId: string, userId: string, role: 'member' | 'manager') {
     const [updatedMember] = await this.db
       .update(board_participants)
       .set({role})
@@ -93,7 +93,7 @@ export class MembersRepository {
   }
   
   // Pode ser usado para saída própria também. Retorna false se ele não estiver no board
-  async kick (userId: string, boardId: string) {
+  async kick (boardId: string, userId: string) {
     const removed = await this.db
       .delete(board_participants)
       .where(and(eq(board_participants.boardId, boardId), eq(board_participants.userId, userId)))
