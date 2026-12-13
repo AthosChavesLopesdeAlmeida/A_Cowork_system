@@ -70,7 +70,7 @@ export class TasksService {
         taskId: string, 
         input: MoveTaskInput
     ) {
-        if (input.prevId === taskId || input.nextId === taskId) {
+        if (input.prevTaskId === taskId || input.nextTaskId === taskId) {
             throw new BadRequestException('A task cannot be its own neighbor');
         }
 
@@ -78,15 +78,15 @@ export class TasksService {
         await this.columns.findInBoard(boardId, input.columnId);
 
         // Os vizinhos precisam estar na coluna de destino (o findInColumn filtra por board e coluna)
-        const prev = input.prevId
-            ? await this.tasks.findInColumn(boardId, input.columnId, input.prevId)
+        const prev = input.prevTaskId
+            ? await this.tasks.findInColumn(boardId, input.columnId, input.prevTaskId)
             : null;
-        const next = input.nextId
-            ? await this.tasks.findInColumn(boardId, input.columnId, input.nextId)
+        const next = input.nextTaskId
+            ? await this.tasks.findInColumn(boardId, input.columnId, input.nextTaskId)
             : null;
 
         // Um id informado que não existe nessa coluna é erro do cliente
-        if ((input.prevId && !prev) || (input.nextId && !next)) {
+        if ((input.prevTaskId && !prev) || (input.nextTaskId && !next)) {
             throw new NotFoundException('Neighbor task not found');
         }
 
@@ -105,7 +105,7 @@ export class TasksService {
     async setCompleted (
         boardId: string, 
         taskId: string, 
-        input: SetTaskCompletionInput
+        input: { completed: boolean }
     ) {
         const updated = await this.tasks.setCompleted(boardId, taskId, input.completed)
         if (!updated) throw new NotFoundException('Task not found')

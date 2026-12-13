@@ -11,7 +11,7 @@ export const CreateTaskSchema = z.object({
 export const UpdateTaskSchema = z.object({
     title: z.string().trim().min(1).max(200).optional(),
     description: z.string().optional().nullable(),
-    priority: z.enum(['low', 'medium', 'high']).default('medium').optional(),
+    priority: z.enum(['low', 'medium', 'high']).optional(),
     dueDate: z.iso.date().optional().nullable()
 })
     .refine(
@@ -19,15 +19,16 @@ export const UpdateTaskSchema = z.object({
         'at least one field is required'  
     )
 
-export const MoveTaskSchema = z.object({
+export const MoveTaskSchema = z
+  .object({
     columnId: z.string().uuid(),
-    prevId: z.string().uuid(),
-    nextId: z.string().uuid(),
-})
-    .refine(
-        (v) => v.prevId == null || v.prevId !== v.nextId, 
-        'prevId and nextId must be different'  
-    )
+    prevTaskId: z.string().uuid().nullable().optional(),
+    nextTaskId: z.string().uuid().nullable().optional(),
+  })
+  .refine(
+    (v) => v.prevTaskId == null || v.prevTaskId !== v.nextTaskId,
+    'prevTaskId and nextTaskId must be different',
+  );
 
 export const SetTaskCompletionSchema = z.object({
     completed: z.boolean()

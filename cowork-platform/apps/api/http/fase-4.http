@@ -32,7 +32,7 @@
 @cookieOutsider = {{loginOutsider.response.headers.Set-Cookie}}
 
 # Ids (vêm das respostas dos passos anteriores)
-@boardId = f489affd-296c-44c5-ba25-dfb99a370de4 
+@boardId = d601ccc4-3baa-4fbc-ada4-74f5288eefbe  
 @colAId = {{createColA.response.body.$.id}}
 @colBId = {{createColB.response.body.$.id}}
 @colCId = {{createColC.response.body.$.id}}
@@ -495,7 +495,7 @@ Cookie: {{cookieOwner}}
   "columnId": "{{colAId}}",
   "title": "Tarefa 3",
   "priority": "high",
-  "dueDate": "2026-12-31T12:00:00.000Z"
+  "dueDate": "2026-12-31"
 }
 
 ### 3.4 Member tenta criar tarefa
@@ -570,7 +570,7 @@ Cookie: {{cookieOwner}}
   "title": "Coluna apagada"
 }
 
-### 3.10 Member lista as tarefas
+### 3.10 Member lista as tarefas HERE HERE HERE
 # ESPERADO: 200, 3 tarefas na coluna A, ordem: Tarefa 1, 2, 3
 # @no-cookie-jar
 GET {{baseUrl}}/boards/{{boardId}}/tasks
@@ -597,7 +597,7 @@ Cookie: {{cookieManager}}
 {
   "title": "Tarefa 1 (editada)",
   "priority": "high",
-  "dueDate": "2026-12-25T09:00:00.000Z"
+  "dueDate": "2026-12-25"
 }
 
 ### 4.2 Limpar a descrição e o prazo da tarefa 1

@@ -15,10 +15,9 @@ export class TasksController {
     constructor (private readonly tasks: TasksService) {}
 
     @Get('boards/:boardId/tasks')
-    list(
-        @CurrentBoardId() boardId: string,
-    ) {
-        return this.tasks.list(boardId)
+    @UseGuards(BoardRoleGuard)
+    list(@Param('boardId') boardId: string) {
+        return this.tasks.list(boardId);
     }
 
     @Post('boards/:boardId/tasks')
@@ -55,12 +54,13 @@ export class TasksController {
     }
 
     @Patch('tasks/:taskId/completion')
-    setCompleted (
-        @CurrentBoardId() boardId: string,
-        @Param('taskId', ParseUUIDPipe) taskId: string,
-        @Body(new ZodValidationPipe(SetTaskCompletionSchema)) body: SetTaskCompletionInput
+    @UseGuards(BoardRoleGuard)
+    setCompleted(
+    @Param('taskId') taskId: string,
+    @CurrentBoardId() boardId: string,      // e não @Param('boardId')
+    @Body(new ZodValidationPipe(SetTaskCompletionSchema)) body: SetTaskCompletionInput,
     ) {
-        return this.tasks.setCompleted(boardId, taskId, body)
+        return this.tasks.setCompleted(boardId, taskId, body);
     }
 
     @Delete('tasks/:taskId')

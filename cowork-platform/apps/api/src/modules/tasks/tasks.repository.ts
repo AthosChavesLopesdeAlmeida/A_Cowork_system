@@ -6,7 +6,7 @@ import { DB } from "../../database/database.constants.js";
 export class TasksRepository {
     constructor (@Inject(DB) private readonly db: Database) {}
 
-    async list (boardId: string) {
+    async list(boardId: string) {        
         return this.db
             .select()
             .from(tasks)
@@ -64,7 +64,7 @@ export class TasksRepository {
         boardId: string, 
         taskId: string, 
         completed: boolean
-    ) {
+    ) {        
         const [task] = await this.db
             .update(tasks)
             .set({
