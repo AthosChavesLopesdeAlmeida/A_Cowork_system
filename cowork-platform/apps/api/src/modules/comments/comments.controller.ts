@@ -12,6 +12,7 @@ export class CommentsController {
     constructor (private readonly comments: CommentsService) {}
 
     @Get('tasks/:taskId/comments')
+    @UseGuards(BoardRoleGuard)
     list (
         @Param('taskId', ParseUUIDPipe) taskId: string,
     ) {
@@ -19,6 +20,7 @@ export class CommentsController {
     }
 
     @Post('tasks/:taskId/comments')
+    @UseGuards(BoardRoleGuard)
     create (
         @Param('taskId', ParseUUIDPipe) taskId: string,
         @Body(new ZodValidationPipe(CreateCommentSchema)) body: CreateCommentInput,

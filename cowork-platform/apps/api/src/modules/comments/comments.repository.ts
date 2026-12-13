@@ -17,19 +17,17 @@ export class CommentsRepository {
     async create (
         taskId: string,
         authorId: string,
-        data: { content: string }
+        content: string 
     ) {
         const [comment] = await this.db
             .insert(comments)
-            .values({ authorId, taskId, ...data })
+            .values({ authorId, taskId, content })
             .returning()
 
         return comment
     }
 
-    async delete (
-        commentId: string
-    ) {
+    async delete (commentId: string) {
         const deleted = await this.db
             .delete(comments)
             .where(eq(comments.id, commentId))
@@ -38,9 +36,7 @@ export class CommentsRepository {
         return deleted.length > 0
     }
 
-    async findById (
-        commentId: string
-    ) {
+    async findById (commentId: string) {
         const [comment] = await this.db
             .select()
             .from(comments)

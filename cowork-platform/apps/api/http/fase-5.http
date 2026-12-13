@@ -36,7 +36,7 @@
 
 # Ids (vêm das respostas dos passos anteriores)
 @memberId = {{registerMember.response.body.$.id}}
-@boardId = {{createBoard.response.body.$.id}}
+@boardId = b81c1f21-7495-4383-be27-1f858b9b1bd6
 @columnId = {{createColumn.response.body.$.id}}
 @task1Id = {{createTask1.response.body.$.id}}
 @task2Id = {{createTask2.response.body.$.id}}

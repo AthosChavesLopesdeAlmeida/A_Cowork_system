@@ -19,11 +19,9 @@ export class CommentsService {
         input: CreateCommentInput
     ) {
         return this.comments.create(
-            authorId,
             taskId,
-            {
-                content: input.content
-            }
+            authorId,
+            input.content
         )
     }
 
