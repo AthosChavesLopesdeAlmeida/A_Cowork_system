@@ -16,6 +16,8 @@ export function useMe({ silent = false }: UseMeOptions = {}) {
   return useQuery({
     queryKey: meQueryKey,
     queryFn: ({ signal }) => api.get<PublicUser>('/me', { skipAuthRedirect: silent, signal }),
+    // Páginas públicas: sem sessão (401) ou API fora do ar, mostra o formulário sem esperar retentativas
+    ...(silent && { retry: false }),
   });
 }
 
