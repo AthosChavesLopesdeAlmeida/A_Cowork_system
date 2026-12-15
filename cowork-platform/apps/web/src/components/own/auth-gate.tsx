@@ -1,4 +1,4 @@
-// apps/web/src/components/own/auth-gate.tsx
+// components/own/auth-gate.tsx
 'use client';
 
 import type { ReactNode } from 'react';
@@ -17,12 +17,11 @@ function FullScreenMessage({ children }: { children: ReactNode }) {
 export function AuthGate({ children }: { children: ReactNode }) {
   const { data: user, error, isPending, refetch } = useMe();
 
-  // 401: o api-client já está redirecionando para /login, então só mostramos o carregando
+  // 401: o api-client já está redirecionando para /login
   if (isPending || (error instanceof ApiError && error.status === 401)) {
-    return <FullScreenMessage>Loading...</FullScreenMessage>;
+    return <FullScreenMessage>Carregando...</FullScreenMessage>;
   }
 
-  // Outro erro (API fora do ar, 500): não é sessão inválida, então permite tentar de novo
   if (error || !user) {
     return (
       <FullScreenMessage>
@@ -32,7 +31,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           onClick={() => refetch()}
           className="rounded-md border border-neutral-300 px-3 py-1.5 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
         >
-          Try again
+          Tentar de novo
         </button>
       </FullScreenMessage>
     );
@@ -41,7 +40,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+      <main className="flex-1">{children}</main>
     </div>
   );
 }
