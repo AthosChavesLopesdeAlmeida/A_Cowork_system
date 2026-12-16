@@ -2,7 +2,12 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-const WIDTHS = { default: 'max-w-6xl', narrow: 'max-w-3xl', full: 'max-w-none' } as const;
+const WIDTHS = {
+  default: 'max-w-6xl',
+  narrow: 'max-w-3xl',
+  wide: 'max-w-[96rem]',
+  full: 'max-w-none',
+} as const;
 
 export function PageContainer({
   size = 'default',

@@ -27,7 +27,7 @@ const MESSAGES: FieldMessages = {
 
 type FieldName = 'email' | 'password';
 
-export function LoginForm({ notice }: { notice?: string }) {
+export function LoginForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -83,7 +83,6 @@ export function LoginForm({ notice }: { notice?: string }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      {notice && <Alert tone="success">{notice}</Alert>}
       {formError && <Alert tone="error">{formError}</Alert>}
 
       <Field label="Email" error={errors.email}>

@@ -16,6 +16,8 @@ export class BoardsRepository {
             await tx
                 .insert(board_participants)
                 .values({boardId: board.id, userId: ownerId, role: "owner"})
+
+            return board
         })
     }
 

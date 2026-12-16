@@ -50,7 +50,7 @@ function CreateBoardForm({ onClose }: { onClose: () => void }) {
       {
         onSuccess: (board) => {
           onClose();
-          router.push(`/boards/${board.id}`);
+          router.push(`/boards/${board.id }`);
         },
         onError: (error) => {
           const fieldErrors = getFieldErrors(error);

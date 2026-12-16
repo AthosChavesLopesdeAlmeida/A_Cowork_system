@@ -1,18 +1,13 @@
-// apps/web/src/app/(public)/login/page.tsx
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { AuthShell } from '@/components/own/auth-shell';
 import { LoginForm } from '@/components/own/login-form';
+import { RegisteredNotice } from '@/components/own/registered-notice';
 
-export const metadata: Metadata = { title: 'Entrar | Cowork' };
+export const metadata: Metadata = { title: 'Entrar' };
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ registered?: string }>;
-}) {
-  const { registered } = await searchParams;
-
+export default function LoginPage() {
   return (
     <AuthShell
       title="Bem-vindo de volta"
@@ -26,7 +21,10 @@ export default async function LoginPage({
         </>
       }
     >
-      <LoginForm notice={registered ? 'Conta criada! Entre com seu email e senha.' : undefined} />
+      <Suspense fallback={null}>
+        <RegisteredNotice />
+      </Suspense>
+      <LoginForm />
     </AuthShell>
   );
 }

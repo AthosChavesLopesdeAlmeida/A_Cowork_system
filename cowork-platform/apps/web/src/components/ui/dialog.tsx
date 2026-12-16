@@ -14,6 +14,8 @@ type DialogProps = {
   children: ReactNode;
 };
 
+let openDialogs = 0; 
+
 const SIZES = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-2xl' } as const;
 
 export function Dialog({ open, onClose, title, description, size = 'md', children }: DialogProps) {
@@ -32,13 +34,13 @@ export function Dialog({ open, onClose, title, description, size = 'md', childre
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  // O fundo não deve rolar com o dialog aberto
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
+    openDialogs += 1;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = previous;
+      openDialogs -= 1;
+      if (openDialogs === 0) document.body.style.overflow = '';
     };
   }, [open]);
 
