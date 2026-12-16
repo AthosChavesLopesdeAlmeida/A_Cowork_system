@@ -3,12 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
 import cookieParser from 'cookie-parser';
 import type { Env } from './config/env.js';
+import { SocketIoAdapter } from './modules/realtime/socket-io.adapter.js';
+
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser())
   app.enableShutdownHooks()
   const config = app.get<ConfigService<Env, true>>(ConfigService);
+  app.use(new SocketIoAdapter(app, config.get('CORS_ORIGIN')))
 
   app.setGlobalPrefix('api');
   app.enableCors({ origin: config.get('CORS_ORIGIN'), credentials: true });
