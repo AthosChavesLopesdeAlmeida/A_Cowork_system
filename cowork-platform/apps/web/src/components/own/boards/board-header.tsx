@@ -4,6 +4,7 @@ import type { Board } from '@cowork/shared';
 import { buttonStyles } from '@/components/ui/button';
 import { ArrowLeftIcon, SettingsIcon } from '@/components/ui/icons';
 import { permissions } from '@/lib/permissions';
+import { OnlineUsers } from '@/components/own/realtime/online-users';
 import { RoleBadge } from '../role-badge';
 import { LeaveBoardButton } from './leave-board-button';
 
@@ -30,6 +31,7 @@ export function BoardHeader({ board }: { board: Board }) {
       </div>
 
       <div className="flex items-center gap-2">
+        <OnlineUsers />
         {can.canOpenConfig && (
           <Link href={`/boards/${board.id}/config`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
             <SettingsIcon className="h-4 w-4" />

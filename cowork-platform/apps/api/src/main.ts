@@ -10,8 +10,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser())
   app.enableShutdownHooks()
+  
   const config = app.get<ConfigService<Env, true>>(ConfigService);
-  app.use(new SocketIoAdapter(app, config.get('CORS_ORIGIN')))
+  app.useWebSocketAdapter(new SocketIoAdapter(app, config.get('CORS_ORIGIN')))
 
   app.setGlobalPrefix('api');
   app.enableCors({ origin: config.get('CORS_ORIGIN'), credentials: true });

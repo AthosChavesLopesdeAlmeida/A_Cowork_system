@@ -23,6 +23,18 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 
+const ownMutations = new Set<string>();
+
+function rememberMutation(id: string) {
+  ownMutations.add(id);
+  window.setTimeout(() => ownMutations.delete(id), 60_000); // o eco chega em milissegundos
+}
+
+// true se o evento foi causado por uma requisição desta aba
+export function isOwnMutation(id: string | null | undefined): boolean {
+  return id != null && ownMutations.has(id);
+}
+
 function toApiError(status: number, body: unknown): ApiError {
   const data = (body && typeof body === 'object' ? body : {}) as { message?: unknown; errors?: unknown };
   const message = Array.isArray(data.message)
@@ -48,6 +60,13 @@ async function request<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
+
+  if (method !== 'GET') {
+    const mutationId = crypto.randomUUID();
+    headers.set('X-Mutation-Id', mutationId);
+    rememberMutation(mutationId);
+  }
+
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
   let response: Response;

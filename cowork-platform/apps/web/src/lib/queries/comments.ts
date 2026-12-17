@@ -4,7 +4,7 @@ import type { TaskComment } from '@cowork/shared';
 import { api } from '../client';
 import { useMe } from './auth';
 
-const commentsKey = (taskId: string) => ['tasks', taskId, 'comments'] as const;
+export const commentsKey = (taskId: string) => ['tasks', taskId, 'comments'] as const;
 
 export function useComments(taskId: string) {
   return useQuery({

@@ -38,19 +38,21 @@ export class BoardsRepository {
     }
 
     async getById (boardId: string, userId: string) {
-        return this.db
+        const board = await this.db
             .select({
-            id: boards.id,
-            name: boards.name,
-            description: boards.description,
-            ownerId: boards.ownerId,
-            createdAt: boards.createdAt,
-            role: board_participants.role,
+                id: boards.id,
+                name: boards.name,
+                description: boards.description,
+                ownerId: boards.ownerId,
+                createdAt: boards.createdAt,
+                role: board_participants.role,
             })
             .from(board_participants)
             .innerJoin(boards, eq(boards.id, board_participants.boardId))
             .where(and(eq(board_participants.userId, userId), eq(board_participants.boardId, boardId)))
             .limit(1)
+
+        return board ?? null
     }
 
     async update (boardId: string, data: { name?: string; description?: string | null }) {
