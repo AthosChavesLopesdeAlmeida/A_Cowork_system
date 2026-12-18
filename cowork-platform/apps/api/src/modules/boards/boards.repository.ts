@@ -38,7 +38,7 @@ export class BoardsRepository {
     }
 
     async getById (boardId: string, userId: string) {
-        const board = await this.db
+        const [board] = await this.db
             .select({
                 id: boards.id,
                 name: boards.name,

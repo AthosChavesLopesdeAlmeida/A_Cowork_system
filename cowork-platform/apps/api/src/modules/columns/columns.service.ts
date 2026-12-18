@@ -2,17 +2,23 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import type { CreateColumnInput, UpdateColumnInput } from '@cowork/shared';
 import { ColumnsRepository } from './columns.repository.js';
 import { positionsAtEnd, positionAtEnd, positionBetween } from '../../common/utils/position.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 @Injectable()
 export class ColumnsService {
-    constructor (private readonly columns: ColumnsRepository) {}
+    constructor (
+        private readonly columns: ColumnsRepository,
+        private readonly realtime: RealtimeService
+    ) {}
 
-    async create(boardId: string, input: CreateColumnInput) {
+    async create(boardId: string, input: CreateColumnInput, mutationId?:string) {
         const last = await this.columns.findLastPosition(boardId);
-        return this.columns.create(boardId, input.name, positionAtEnd(last));
+        const column = await this.columns.create(boardId, input.name, positionAtEnd(last)); 
+        this.realtime.emitToBoard(boardId, 'column.created', column, mutationId)
+        return column
     }
 
-    async update(boardId: string, columnId: string, input: UpdateColumnInput) {
+    async update(boardId: string, columnId: string, input: UpdateColumnInput, mutationId?:string) {
         const data: { name?: string; position?: string } = {};
         if (input.name !== undefined) data.name = input.name;
       
@@ -35,12 +41,14 @@ export class ColumnsService {
       
         const updated = await this.columns.update(columnId, data);
         if (!updated) throw new NotFoundException();
+        this.realtime.emitToBoard(boardId, 'column.updated', updated, mutationId)
         return updated;
     }
 
-    async delete (columnId: string) {
+    async delete (boardId:string, columnId: string, mutationId?:string) {
         const deleted = await this.columns.delete(columnId);
         if (!deleted) throw new NotFoundException();
+        this.realtime.emitToBoard(boardId, 'column.deleted', { id: columnId}, mutationId)
     }
 
     async findInBoard (boardId: string, columnId: string) {

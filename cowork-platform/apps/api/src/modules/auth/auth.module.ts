@@ -8,6 +8,7 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionsRepository } from './sessions.repository.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { RealtimeModule } from '../realtime/realtime.module.js';
 
 @Module({
     imports: [
@@ -17,7 +18,8 @@ import { JwtAuthGuard } from './jwt-auth.guard.js';
             useFactory: (config: ConfigService<Env, true>) => ({
                 secret: config.get('JWT_SECRET', { infer: true }),
             }),
-        })
+        }),
+        RealtimeModule
     ],
     controllers: [AuthController],
     providers: [

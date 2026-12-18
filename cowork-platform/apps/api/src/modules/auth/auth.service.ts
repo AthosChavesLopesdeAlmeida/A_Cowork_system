@@ -9,6 +9,7 @@ import type { AuthUser } from '../../common/decorators/current-user.decorator.js
 import { UsersService } from '../users/users.service.js';
 import { SessionsRepository } from './sessions.repository.js';
 import type { JwtPayload } from './auth.types.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -22,6 +23,7 @@ export class AuthService {
         private readonly sessions: SessionsRepository,
         private readonly jwt: JwtService,
         private readonly config: ConfigService<Env, true>,
+        private readonly realtime: RealtimeService
     ) {}
 
     async register (input: RegisterInput) {
@@ -65,6 +67,7 @@ export class AuthService {
 
     async logout (sessionId: string) {
         return this.sessions.revoke(sessionId)
+        this.realtime.disconnectSession(sessionId)       
     }
 
     // Chamado pelo guard a cada requisição autenticada

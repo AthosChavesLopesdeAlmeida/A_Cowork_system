@@ -22,12 +22,15 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+
+    if (context.getType() !== 'http') return true;
+
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
     if (isPublic) return true;
-
+    
     const request = context.switchToHttp().getRequest<Request & { user?: AuthUser }>();
     const token = request.cookies?.[SESSION_COOKIE] as string | undefined;
     if (!token) throw new UnauthorizedException();

@@ -3,12 +3,14 @@ import type { UpdateTaskInput, MoveTaskInput, SetTaskCompletionInput, CreateTask
 import { positionAtEnd, positionBetween } from '../../common/utils/position.js';
 import { TasksRepository } from './tasks.repository.js';
 import { ColumnsService } from '../columns/columns.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 @Injectable()
 export class TasksService {
     constructor (
         private readonly tasks: TasksRepository,
-        private readonly columns: ColumnsService
+        private readonly columns: ColumnsService,
+        private readonly realtime: RealtimeService
     ) {}
 
     async list (boardId: string) {
@@ -21,13 +23,14 @@ export class TasksService {
         boardId: string, 
         creatorId: string,
         input: CreateTaskInput, 
+        mutationId?: string
     ) {
         await this.columns.findInBoard(boardId, input.columnId)
 
         const last = await this.tasks.findLastPosition(input.columnId)
         const position = positionAtEnd(last)
 
-        return this.tasks.create(
+        const task = await this.tasks.create(
             boardId,
             creatorId,
             {
@@ -39,12 +42,15 @@ export class TasksService {
             },
             position
         )
+        this.realtime.emitToBoard(boardId, 'task.created', task, mutationId)
+        return task
     }
 
     async update (
         taskId: string,
         boardId: string, 
-        input : UpdateTaskInput
+        input : UpdateTaskInput,
+        mutationId?: string
     ) {
         const data: {
             title?: string;
@@ -62,13 +68,15 @@ export class TasksService {
 
         const task = await this.tasks.update(taskId, boardId, data)
         if (!task) throw new NotFoundException('Task not found')
+        this.realtime.emitToBoard(boardId, 'task.updated', task, mutationId)
         return task 
     }
 
     async move (
         boardId: string, 
         taskId: string, 
-        input: MoveTaskInput
+        input: MoveTaskInput,
+        mutationId?: string
     ) {
         if (input.prevTaskId === taskId || input.nextTaskId === taskId) {
             throw new BadRequestException('A task cannot be its own neighbor');
@@ -99,24 +107,29 @@ export class TasksService {
 
         const task = await this.tasks.move(boardId, taskId, input.columnId, position);
         if (!task) throw new NotFoundException('Task not found');
+        this.realtime.emitToBoard(boardId, 'task.moved', task, mutationId)
         return task;
     }
 
     async setCompleted (
         boardId: string, 
         taskId: string, 
-        input: { completed: boolean }
+        input: { completed: boolean },
+        mutationId?: string
     ) {
         const updated = await this.tasks.setCompleted(boardId, taskId, input.completed)
         if (!updated) throw new NotFoundException('Task not found')
+        this.realtime.emitToBoard(boardId, 'task.updated', updated, mutationId)
         return updated
     }
 
     async delete (
         taskId: string,
-        boardId: string
+        boardId: string,
+        mutationId?: string
     ) {
         const deleted = await this.tasks.delete(taskId, boardId)
+        this.realtime.emitToBoard(boardId, 'task.deleted', { id: taskId }, mutationId)
         if (!deleted) throw new NotFoundException('Task not found')
     }
 

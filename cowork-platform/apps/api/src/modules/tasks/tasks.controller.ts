@@ -9,6 +9,7 @@ import { CurrentBoardId } from '../../common/decorators/board-roles.decorator.js
 import { BoardRoleGuard } from '../../common/guards/board-role.guard.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { TasksService } from './tasks.service.js';
+import { MutationId } from '../../common/decorators/mutation-id.decorator.js';
 
 @Controller()
 export class TasksController {
@@ -26,9 +27,10 @@ export class TasksController {
     create (
         @Body(new ZodValidationPipe(CreateTaskSchema)) body: CreateTaskInput,
         @CurrentBoardId() boardId: string,
-        @CurrentUser() user: AuthUser
+        @CurrentUser() user: AuthUser,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.tasks.create(boardId, user.id, body)
+        return this.tasks.create(boardId, user.id, body, mutationId)
     }
 
     @Patch('tasks/:taskId')
@@ -37,9 +39,10 @@ export class TasksController {
     update (
         @Param('taskId', ParseUUIDPipe) taskId: string,
         @CurrentBoardId() boardId: string,
-        @Body(new ZodValidationPipe(UpdateTaskSchema)) body: UpdateTaskInput
+        @Body(new ZodValidationPipe(UpdateTaskSchema)) body: UpdateTaskInput,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.tasks.update(taskId, boardId, body)
+        return this.tasks.update(taskId, boardId, body, mutationId)
     }
 
     @Patch('tasks/:taskId/position')
@@ -48,9 +51,10 @@ export class TasksController {
     move (
         @CurrentBoardId() boardId: string,
         @Param('taskId', ParseUUIDPipe) taskId: string,
-        @Body(new ZodValidationPipe(MoveTaskSchema)) body: MoveTaskInput
+        @Body(new ZodValidationPipe(MoveTaskSchema)) body: MoveTaskInput,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.tasks.move(boardId, taskId, body)
+        return this.tasks.move(boardId, taskId, body, mutationId)
     }
 
     @Patch('tasks/:taskId/completion')
@@ -59,8 +63,9 @@ export class TasksController {
     @Param('taskId') taskId: string,
     @CurrentBoardId() boardId: string,      // e não @Param('boardId')
     @Body(new ZodValidationPipe(SetTaskCompletionSchema)) body: SetTaskCompletionInput,
+    @MutationId() mutationId: string | undefined
     ) {
-        return this.tasks.setCompleted(boardId, taskId, body);
+        return this.tasks.setCompleted(boardId, taskId, body, mutationId);
     }
 
     @Delete('tasks/:taskId')
@@ -69,7 +74,8 @@ export class TasksController {
     delete (
         @Param('taskId', ParseUUIDPipe) taskId: string,
         @CurrentBoardId() boardId: string,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.tasks.delete(taskId, boardId)
+        return this.tasks.delete(taskId, boardId, mutationId)
     }
 }

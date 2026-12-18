@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { BoardRoleName } from '../../common/decorators/board-roles.decorator.js';
 import { CreateCommentInput } from '@cowork/shared';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { CommentsRepository } from './comments.repository.js';
 
 @Injectable()
 export class CommentsService {
-    constructor (private readonly comments: CommentsRepository) {}
+    constructor (
+        private readonly comments: CommentsRepository,
+        private readonly realtime: RealtimeService
+    ) {}
 
     async list (taskId: string) {
         const comments = await this.comments.list(taskId)
@@ -13,22 +17,18 @@ export class CommentsService {
         return comments 
     }
 
-    async create (
-        taskId: string,
-        authorId: string,
-        input: CreateCommentInput
-    ) {
-        return this.comments.create(
-            taskId,
-            authorId,
-            input.content
-        )
+    async create(boardId: string, taskId: string, authorId: string, input: CreateCommentInput, mutationId?: string) {
+        const comment = await this.comments.create({ taskId, authorId, content: input.content });
+        this.realtime.emitToBoard(boardId, 'comment.created', comment, mutationId);
+        return comment;
     }
 
     async delete (
+        boardId: string, 
         commentId: string, 
         actorId: string, 
-        actorRole: BoardRoleName
+        actorRole: BoardRoleName, 
+        mutationId?: string
     ) {
         const comment = await this.comments.findById(commentId);
         if (!comment) throw new NotFoundException('Comment not found');
@@ -42,5 +42,6 @@ export class CommentsService {
 
         const deleted = await this.comments.delete(commentId);
         if (!deleted) throw new NotFoundException('Comment not found');
+        this.realtime.emitToBoard(boardId, 'comment.deleted', { id: commentId, taskId: comment.taskId }, mutationId);
     }
 }

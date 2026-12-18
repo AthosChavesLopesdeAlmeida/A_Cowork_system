@@ -15,13 +15,11 @@ export class CommentsRepository {
     }
 
     async create (
-        taskId: string,
-        authorId: string,
-        content: string 
+        data: {taskId: string, authorId: string, content: string},
     ) {
         const [comment] = await this.db
             .insert(comments)
-            .values({ authorId, taskId, content })
+            .values(data)
             .returning()
 
         return comment

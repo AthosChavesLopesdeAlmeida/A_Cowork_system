@@ -10,6 +10,7 @@ import { MembersModule } from './modules/members/members.module.js';
 import { ColumnsModule } from './modules/columns/columns.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
 import { CommentsModule } from './modules/comments/comments.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
 
 @Module({
   imports: [
@@ -28,7 +29,8 @@ import { CommentsModule } from './modules/comments/comments.module.js';
     MembersModule,
     ColumnsModule,
     TasksModule,
-    CommentsModule
+    CommentsModule,
+    RealtimeModule
   ],
 })
 export class AppModule {}

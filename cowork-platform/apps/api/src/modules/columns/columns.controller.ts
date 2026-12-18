@@ -5,6 +5,7 @@ import { CurrentBoardId } from '../../common/decorators/board-roles.decorator.js
 import { BoardRoleGuard } from '../../common/guards/board-role.guard.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { ColumnsService } from './columns.service.js';
+import { MutationId } from '../../common/decorators/mutation-id.decorator.js';
 
 @Controller()
 export class ColumnsController {
@@ -25,8 +26,9 @@ export class ColumnsController {
     create (
         @Body(new ZodValidationPipe(CreateColumnSchema)) body: CreateColumnInput,
         @CurrentBoardId() boardId: string,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.columns.create(boardId, body)
+        return this.columns.create(boardId, body, mutationId)
     }
 
     @Patch('columns/:columnId')
@@ -35,9 +37,10 @@ export class ColumnsController {
     update (
         @Param('columnId', ParseUUIDPipe) columnId: string,
         @CurrentBoardId() boardId: string,
-        @Body(new ZodValidationPipe(UpdateColumnSchema)) body: UpdateColumnInput
+        @Body(new ZodValidationPipe(UpdateColumnSchema)) body: UpdateColumnInput,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.columns.update(boardId, columnId, body)
+        return this.columns.update(boardId, columnId, body, mutationId)
     }
 
     @Delete('columns/:columnId')
@@ -45,7 +48,9 @@ export class ColumnsController {
     @BoardRoles('owner', 'manager')
     delete (
         @Param('columnId', ParseUUIDPipe) columnId: string,
+        @CurrentBoardId() boardId: string,
+        @MutationId() mutationId: string | undefined
     ) {
-        return this.columns.delete(columnId)
+        return this.columns.delete(boardId, columnId, mutationId)
     }
 }
